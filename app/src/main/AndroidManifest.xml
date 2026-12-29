@@ -4,6 +4,7 @@
     <!-- Foreground service and notification permissions for background timer execution -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
@@ -21,8 +22,20 @@
         <package android:name="com.amazon.mp3" />
         <package android:name="com.amazon.avod.thirdpartyclient" />
         <package android:name="com.amazon.amazonvideo.livingroom" />
+        <package android:name="com.amazon.primevideo.anywhere" />
+        <package android:name="com.amazon.minitv.android.app" />
+        <package android:name="com.audible.application" />
+        <package android:name="com.amazon.kindle" />
+        <package android:name="in.amazon.mShop.android.shopping" />
+        <package android:name="com.amazon.mShop.android.shopping" />
         <package android:name="com.apple.android.music" />
         <package android:name="com.soundcloud.android" />
+        <package android:name="com.netflix.mediaclient" />
+        <package android:name="in.startv.hotstar" />
+        <package android:name="com.jio.media.jiobeats" />
+        <package android:name="com.gaana" />
+        <package android:name="com.bsbportal.music" />
+        <package android:name="com.android.chrome" />
     </queries>
 
     <application
@@ -48,18 +61,19 @@
         <service
             android:name=".service.SleepTimerService"
             android:exported="false"
-            android:foregroundServiceType="specialUse">
+            android:foregroundServiceType="specialUse|mediaPlayback">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Sleep timer countdown for audio playback" />
         </service>
 
-        <!-- Phase 3: Exact Alarm Completion Receiver -->
+        <!-- Phase 3: Exact Alarm Completion & Volume Restore Receiver -->
         <receiver
             android:name=".service.TimerCompletionReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="com.smartsleeptimer.app.ACTION_ALARM_COMPLETED" />
+                <action android:name="com.smartsleeptimer.app.ACTION_RESTORE_VOLUME" />
             </intent-filter>
         </receiver>
 

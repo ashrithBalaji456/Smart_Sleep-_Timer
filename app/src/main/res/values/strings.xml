@@ -39,19 +39,27 @@
     <string name="error_exceeds_max">Maximum timer duration is 24 hours.</string>
     <string name="timer_completed_toast">Sleep timer completed!</string>
 
-    <!-- Phase 2: Media Control Test Section -->
+    <!-- Phase 2: Media Control Section -->
     <string name="notification_listener_service_label">Smart Sleep Timer Media Controller</string>
-    <string name="media_section_title">Media Playback Control (Phase 2 Test)</string>
+    <string name="media_section_title">Universal Media Control</string>
     <string name="media_access_label">Media Access:</string>
     <string name="media_access_granted">Access Granted</string>
     <string name="media_access_required">Access Required</string>
     <string name="btn_grant_media_access">Enable Notification Access</string>
-    <string name="media_permission_explanation">Android requires Notification Access so this app can discover active media sessions and request external players (Spotify, YouTube, Amazon Music) to pause.</string>
-    <string name="detected_app_label">Detected Player:</string>
-    <string name="no_media_detected">No active media session found</string>
-    <string name="btn_refresh_sessions">Refresh Sessions</string>
-    <string name="btn_test_pause">Test Pause Audio</string>
-    <string name="media_result_title">Test Status:</string>
+    <string name="media_permission_explanation">Notification Access enables app detection and direct pause for Spotify, YouTube, and Amazon Music. Universal Audio Focus and volume mute fallback also stop Prime Video, devotional/Bhagavad Gita apps, and browsers even without a MediaSession.</string>
+    <string name="detected_app_label">Detected Audio:</string>
+    <string name="no_media_detected">No active media playing</string>
+    <string name="btn_refresh_sessions">Refresh</string>
+    <string name="btn_test_pause">Stop Media Now</string>
+    <string name="media_result_title">Status:</string>
+    <string name="auto_mute_fallback_title">Mute volume if app blocks pause</string>
+    <string name="auto_mute_fallback_desc">Silences apps (e.g., devotional or video players) that ignore pause &amp; audio focus</string>
+    <string name="action_restore_volume">Restore Volume</string>
+    <string name="lock_screen_banner_title">Lock-Screen Reliability</string>
+    <string name="lock_screen_battery_desc">Allow unrestricted battery usage so your phone does not suspend the timer or media listener while locked.</string>
+    <string name="lock_screen_exact_alarm_desc">Allow Alarms &amp; reminders so the sleep timer wakes your device on time while locked.</string>
+    <string name="btn_fix_battery_opt">Allow Unrestricted Battery</string>
+    <string name="btn_fix_exact_alarm">Allow Exact Alarms</string>
 
     <!-- Phase 4: Completion Notification & UI -->
     <string name="notification_completion_channel_name">Sleep Timer Completion</string>

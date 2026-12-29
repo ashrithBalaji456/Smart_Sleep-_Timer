@@ -19,13 +19,19 @@ public class MediaControlResult {
         PAUSE_UNCONFIRMED,
         PAUSE_COMMAND_UNAVAILABLE,
         UNABLE_TO_CONTROL_SESSION,
+        STOPPED_VIA_AUDIO_FOCUS,
+        MUTED_FALLBACK,
+        SKIPPED_ACTIVE_CALL,
 
         // Phase 4 timer completion statuses
         TIMER_COMPLETED_PAUSED_CONFIRMED,
         TIMER_COMPLETED_PAUSE_UNCONFIRMED,
         TIMER_COMPLETED_NO_SESSION,
         TIMER_COMPLETED_ACCESS_MISSING,
-        TIMER_COMPLETED_PAUSE_FAILED
+        TIMER_COMPLETED_PAUSE_FAILED,
+        TIMER_COMPLETED_STOPPED_UNIVERSAL,
+        TIMER_COMPLETED_MUTED_FALLBACK,
+        TIMER_COMPLETED_CALL_ACTIVE
     }
 
     private final Status status;
@@ -118,6 +124,48 @@ public class MediaControlResult {
         );
     }
 
+    public static MediaControlResult stoppingInProgress(@Nullable String appName) {
+        String msg = (appName != null && !appName.isEmpty())
+                ? "Stopping " + appName + "..."
+                : "Stopping active media...";
+        return new MediaControlResult(
+                Status.PAUSE_COMMAND_SENT,
+                msg,
+                appName
+        );
+    }
+
+    public static MediaControlResult stoppedViaAudioFocus(@Nullable String appName) {
+        String msg = (appName != null && !appName.isEmpty())
+                ? "Stopped playback in " + appName + " via universal audio focus."
+                : "Active media stopped via universal audio focus.";
+        return new MediaControlResult(
+                Status.STOPPED_VIA_AUDIO_FOCUS,
+                msg,
+                appName
+        );
+    }
+
+    public static MediaControlResult mutedFallback(@Nullable String appName, int previousVolumePercent) {
+        String target = (appName != null && !appName.isEmpty())
+                ? appName + " ignored pause & audio focus"
+                : "Active player ignored pause & audio focus";
+        String msg = "Media volume muted (" + target + "; previous " + previousVolumePercent + "% saved).";
+        return new MediaControlResult(
+                Status.MUTED_FALLBACK,
+                msg,
+                appName
+        );
+    }
+
+    public static MediaControlResult skippedActiveCall() {
+        return new MediaControlResult(
+                Status.SKIPPED_ACTIVE_CALL,
+                "Active phone/voice call detected. Media stop skipped to avoid interrupting your call.",
+                null
+        );
+    }
+
     // Phase 4 Timer Completion Factory Methods
     public static MediaControlResult timerCompletedPlaybackPaused(@NonNull String appName) {
         return new MediaControlResult(
@@ -170,6 +218,46 @@ public class MediaControlResult {
                 msg,
                 appName
         );
+    }
+
+    public static MediaControlResult timerCompletedStoppedUniversal(@Nullable String appName) {
+        String msg = (appName != null && !appName.isEmpty())
+                ? "Sleep timer finished. Playback stopped in " + appName + " via universal audio control."
+                : "Sleep timer finished. Active media stopped via universal audio control.";
+        return new MediaControlResult(
+                Status.TIMER_COMPLETED_STOPPED_UNIVERSAL,
+                msg,
+                appName
+        );
+    }
+
+    public static MediaControlResult timerCompletedMutedFallback(@Nullable String appName, int previousVolumePercent) {
+        String target = (appName != null && !appName.isEmpty())
+                ? appName + " ignored pause"
+                : "Active media ignored pause";
+        String msg = "Sleep timer finished. Media volume muted (" + target + "; tap Restore Volume for " + previousVolumePercent + "%).";
+        return new MediaControlResult(
+                Status.TIMER_COMPLETED_MUTED_FALLBACK,
+                msg,
+                appName
+        );
+    }
+
+    public static MediaControlResult timerCompletedCallActive() {
+        return new MediaControlResult(
+                Status.TIMER_COMPLETED_CALL_ACTIVE,
+                "Sleep timer finished. Phone call active, so audio controls were skipped.",
+                null
+        );
+    }
+
+    public boolean isStoppedOrMutedSuccess() {
+        return status == Status.PAUSE_CONFIRMED
+                || status == Status.STOPPED_VIA_AUDIO_FOCUS
+                || status == Status.MUTED_FALLBACK
+                || status == Status.TIMER_COMPLETED_PAUSED_CONFIRMED
+                || status == Status.TIMER_COMPLETED_STOPPED_UNIVERSAL
+                || status == Status.TIMER_COMPLETED_MUTED_FALLBACK;
     }
 
     @NonNull

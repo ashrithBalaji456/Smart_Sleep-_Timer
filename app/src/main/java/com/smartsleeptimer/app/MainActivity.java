@@ -13,6 +13,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.ViewModelProvider;
@@ -68,10 +69,15 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvMediaAccessBadge;
     private LinearLayout layoutPermissionPrompt;
     private Button btnGrantAccess;
+    private LinearLayout layoutLockScreenPrompt;
+    private TextView tvLockScreenDesc;
+    private Button btnFixLockScreen;
     private TextView tvDetectedAppName;
     private TextView tvDetectedTrackInfo;
     private Button btnRefreshSessions;
     private Button btnTestPauseAudio;
+    private SwitchCompat switchAutoMuteFallback;
+    private Button btnRestoreVolume;
     private TextView tvMediaResultMessage;
 
     // Phase 4: Timer Completion Outcome Views
@@ -79,6 +85,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvCompletionHeader;
     private TextView tvCompletionMessage;
     private Button btnStartNewTimer;
+    private Button btnRestoreVolumeOutcome;
 
     private static final long DURATION_15M = TimeUnit.MINUTES.toMillis(15);
     private static final long DURATION_30M = TimeUnit.MINUTES.toMillis(30);
@@ -124,10 +131,15 @@ public class MainActivity extends AppCompatActivity {
         tvMediaAccessBadge = findViewById(R.id.tvMediaAccessBadge);
         layoutPermissionPrompt = findViewById(R.id.layoutPermissionPrompt);
         btnGrantAccess = findViewById(R.id.btnGrantAccess);
+        layoutLockScreenPrompt = findViewById(R.id.layoutLockScreenPrompt);
+        tvLockScreenDesc = findViewById(R.id.tvLockScreenDesc);
+        btnFixLockScreen = findViewById(R.id.btnFixLockScreen);
         tvDetectedAppName = findViewById(R.id.tvDetectedAppName);
         tvDetectedTrackInfo = findViewById(R.id.tvDetectedTrackInfo);
         btnRefreshSessions = findViewById(R.id.btnRefreshSessions);
         btnTestPauseAudio = findViewById(R.id.btnTestPauseAudio);
+        switchAutoMuteFallback = findViewById(R.id.switchAutoMuteFallback);
+        btnRestoreVolume = findViewById(R.id.btnRestoreVolume);
         tvMediaResultMessage = findViewById(R.id.tvMediaResultMessage);
 
         // Phase 4 views
@@ -135,6 +147,7 @@ public class MainActivity extends AppCompatActivity {
         tvCompletionHeader = findViewById(R.id.tvCompletionHeader);
         tvCompletionMessage = findViewById(R.id.tvCompletionMessage);
         btnStartNewTimer = findViewById(R.id.btnStartNewTimer);
+        btnRestoreVolumeOutcome = findViewById(R.id.btnRestoreVolumeOutcome);
     }
 
     private void setupViewModels() {
@@ -172,6 +185,7 @@ public class MainActivity extends AppCompatActivity {
         mediaViewModel.isPermissionGranted().observe(this, this::renderPermissionStatus);
         mediaViewModel.getDetectedSession().observe(this, this::renderDetectedSession);
         mediaViewModel.getControlResult().observe(this, this::renderControlResult);
+        mediaViewModel.getVolumeStateVersion().observe(this, version -> updateRestoreVolumeVisibility());
     }
 
     private void setupListeners() {
@@ -243,6 +257,74 @@ public class MainActivity extends AppCompatActivity {
 
         btnRefreshSessions.setOnClickListener(v -> mediaViewModel.refreshSessions());
         btnTestPauseAudio.setOnClickListener(v -> mediaViewModel.pauseActiveMedia());
+
+        if (switchAutoMuteFallback != null) {
+            switchAutoMuteFallback.setChecked(mediaViewModel.isAutoMuteFallbackEnabled());
+            switchAutoMuteFallback.setOnCheckedChangeListener((buttonView, isChecked) ->
+                    mediaViewModel.setAutoMuteFallbackEnabled(isChecked));
+        }
+
+        View.OnClickListener restoreClickListener = v -> {
+            int restoredPct = mediaViewModel.restoreMutedVolume();
+            if (restoredPct > 0) {
+                Toast.makeText(this, "Media volume restored to " + restoredPct + "%", Toast.LENGTH_SHORT).show();
+            }
+            updateRestoreVolumeVisibility();
+        };
+        if (btnRestoreVolume != null) {
+            btnRestoreVolume.setOnClickListener(restoreClickListener);
+        }
+        if (btnRestoreVolumeOutcome != null) {
+            btnRestoreVolumeOutcome.setOnClickListener(restoreClickListener);
+        }
+    }
+
+    private void updateRestoreVolumeVisibility() {
+        boolean hasRestore = mediaViewModel != null && mediaViewModel.hasPendingVolumeRestore();
+        int pct = hasRestore ? mediaViewModel.getPendingRestoreVolumePercent() : 0;
+        String label = pct > 0
+                ? getString(R.string.action_restore_volume) + " (" + pct + "%)"
+                : getString(R.string.action_restore_volume);
+
+        if (btnRestoreVolume != null) {
+            btnRestoreVolume.setVisibility(hasRestore ? View.VISIBLE : View.GONE);
+            btnRestoreVolume.setText(label);
+        }
+        if (btnRestoreVolumeOutcome != null) {
+            btnRestoreVolumeOutcome.setVisibility(hasRestore ? View.VISIBLE : View.GONE);
+            btnRestoreVolumeOutcome.setText(label);
+        }
+    }
+
+    private void updateLockScreenReliabilityPrompt() {
+        if (layoutLockScreenPrompt == null || tvLockScreenDesc == null || btnFixLockScreen == null) {
+            return;
+        }
+        if (!MediaAccessHelper.canScheduleExactAlarms(this)) {
+            layoutLockScreenPrompt.setVisibility(View.VISIBLE);
+            tvLockScreenDesc.setText(R.string.lock_screen_exact_alarm_desc);
+            btnFixLockScreen.setText(R.string.btn_fix_exact_alarm);
+            btnFixLockScreen.setOnClickListener(v -> openSettingsSafely(
+                    MediaAccessHelper.createExactAlarmSettingsIntent(this)
+            ));
+        } else if (!MediaAccessHelper.isIgnoringBatteryOptimizations(this)) {
+            layoutLockScreenPrompt.setVisibility(View.VISIBLE);
+            tvLockScreenDesc.setText(R.string.lock_screen_battery_desc);
+            btnFixLockScreen.setText(R.string.btn_fix_battery_opt);
+            btnFixLockScreen.setOnClickListener(v -> openSettingsSafely(
+                    MediaAccessHelper.createBatteryOptimizationSettingsIntent(this)
+            ));
+        } else {
+            layoutLockScreenPrompt.setVisibility(View.GONE);
+        }
+    }
+
+    private void openSettingsSafely(Intent intent) {
+        try {
+            startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(this, "Unable to open system settings directly.", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void hideCompletionCard() {
@@ -296,7 +378,11 @@ public class MainActivity extends AppCompatActivity {
         int textColor;
         switch (result.getStatus()) {
             case PAUSE_CONFIRMED:
+            case STOPPED_VIA_AUDIO_FOCUS:
+            case MUTED_FALLBACK:
             case TIMER_COMPLETED_PAUSED_CONFIRMED:
+            case TIMER_COMPLETED_STOPPED_UNIVERSAL:
+            case TIMER_COMPLETED_MUTED_FALLBACK:
             case ACTIVE_SESSION_DETECTED:
                 textColor = ContextCompat.getColor(this, R.color.status_completed);
                 break;
@@ -306,8 +392,10 @@ public class MainActivity extends AppCompatActivity {
             case MEDIA_ACCESS_REQUIRED:
             case PAUSE_COMMAND_UNAVAILABLE:
             case PAUSE_UNCONFIRMED:
+            case SKIPPED_ACTIVE_CALL:
             case TIMER_COMPLETED_ACCESS_MISSING:
             case TIMER_COMPLETED_PAUSE_UNCONFIRMED:
+            case TIMER_COMPLETED_CALL_ACTIVE:
                 textColor = ContextCompat.getColor(this, R.color.status_paused);
                 break;
             case UNABLE_TO_CONTROL_SESSION:
@@ -319,6 +407,7 @@ public class MainActivity extends AppCompatActivity {
                 break;
         }
         tvMediaResultMessage.setTextColor(textColor);
+        updateRestoreVolumeVisibility();
     }
 
     private void renderCompletionOutcome(MediaControlResult result) {
@@ -340,10 +429,13 @@ public class MainActivity extends AppCompatActivity {
 
             switch (result.getStatus()) {
                 case TIMER_COMPLETED_PAUSED_CONFIRMED:
+                case TIMER_COMPLETED_STOPPED_UNIVERSAL:
+                case TIMER_COMPLETED_MUTED_FALLBACK:
                     tvCompletionHeader.setTextColor(ContextCompat.getColor(this, R.color.status_completed));
                     break;
                 case TIMER_COMPLETED_PAUSE_UNCONFIRMED:
                 case TIMER_COMPLETED_ACCESS_MISSING:
+                case TIMER_COMPLETED_CALL_ACTIVE:
                     tvCompletionHeader.setTextColor(ContextCompat.getColor(this, R.color.status_paused));
                     break;
                 default:
@@ -351,6 +443,7 @@ public class MainActivity extends AppCompatActivity {
                     break;
             }
         }
+        updateRestoreVolumeVisibility();
     }
 
     private void showCustomDurationDialog() {
@@ -477,6 +570,8 @@ public class MainActivity extends AppCompatActivity {
         if (mediaViewModel != null) {
             mediaViewModel.checkAndRefresh();
         }
+        updateLockScreenReliabilityPrompt();
+        updateRestoreVolumeVisibility();
 
         // Check if returning to a completed timer
         if (timerViewModel != null && timerViewModel.getTimerState().getValue() == TimerState.COMPLETED) {

@@ -13,12 +13,14 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.ServiceCompat;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
@@ -52,8 +54,9 @@ public class SleepTimerService extends Service {
     public static final String CHANNEL_ID_TIMER = "sleep_timer_channel";
     public static final String CHANNEL_ID_COMPLETION = "sleep_timer_completion_channel";
     private static final int NOTIFICATION_ID_TIMER = 1001;
-    private static final int NOTIFICATION_ID_COMPLETION = 1002;
+    public static final int NOTIFICATION_ID_COMPLETION = 1002;
     private static final long UI_TICK_INTERVAL_MS = 500L;
+    private static final long COMPLETION_WAKELOCK_TIMEOUT_MS = 15_000L;
 
     // Observable LiveData streams for UI synchronization
     private static final MutableLiveData<Long> remainingMillisLiveData = new MutableLiveData<>(30 * 60 * 1000L);
@@ -61,6 +64,10 @@ public class SleepTimerService extends Service {
     private static final MutableLiveData<TimerState> timerStateLiveData = new MutableLiveData<>(TimerState.READY);
     private static final MutableLiveData<Long> selectedDurationLiveData = new MutableLiveData<>(30 * 60 * 1000L);
     private static final MutableLiveData<MediaControlResult> lastCompletionResultLiveData = new MutableLiveData<>();
+    private static final MutableLiveData<Long> volumeStateVersionLiveData = new MutableLiveData<>(0L);
+
+    private static final Object WAKELOCK_LOCK = new Object();
+    private static PowerManager.WakeLock completionWakeLock;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final AtomicBoolean isCompleting = new AtomicBoolean(false);
@@ -117,6 +124,57 @@ public class SleepTimerService extends Service {
 
     public static LiveData<MediaControlResult> getLastCompletionResultLiveData() {
         return lastCompletionResultLiveData;
+    }
+
+    public static LiveData<Long> getVolumeStateVersionLiveData() {
+        return volumeStateVersionLiveData;
+    }
+
+    public static void notifyVolumeStateChanged() {
+        volumeStateVersionLiveData.postValue(System.currentTimeMillis());
+    }
+
+    /**
+     * Acquires a partial WakeLock to keep the CPU awake across Doze/lock-screen
+     * while stopping external media and verifying completion.
+     */
+    public static void acquireCompletionWakeLock(@NonNull Context context) {
+        synchronized (WAKELOCK_LOCK) {
+            try {
+                if (completionWakeLock == null) {
+                    PowerManager pm = (PowerManager) context.getApplicationContext().getSystemService(Context.POWER_SERVICE);
+                    if (pm != null) {
+                        completionWakeLock = pm.newWakeLock(
+                                PowerManager.PARTIAL_WAKE_LOCK,
+                                "SmartSleepTimer:CompletionWakeLock"
+                        );
+                        completionWakeLock.setReferenceCounted(false);
+                    }
+                }
+                if (completionWakeLock != null) {
+                    completionWakeLock.acquire(COMPLETION_WAKELOCK_TIMEOUT_MS);
+                    Log.d(TAG, "Acquired completion PARTIAL_WAKE_LOCK.");
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "Could not acquire completion WakeLock: " + e.getMessage());
+            }
+        }
+    }
+
+    /**
+     * Safely releases the completion WakeLock once media stopping and notification posting finish.
+     */
+    public static void releaseCompletionWakeLock() {
+        synchronized (WAKELOCK_LOCK) {
+            try {
+                if (completionWakeLock != null && completionWakeLock.isHeld()) {
+                    completionWakeLock.release();
+                    Log.d(TAG, "Released completion PARTIAL_WAKE_LOCK.");
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "Error releasing completion WakeLock: " + e.getMessage());
+            }
+        }
     }
 
     /**
@@ -237,6 +295,10 @@ public class SleepTimerService extends Service {
 
     private void handleStart(long durationMs) {
         isCompleting.set(false);
+        if (mediaControlManager != null) {
+            mediaControlManager.cancelPendingOperations();
+        }
+        releaseCompletionWakeLock();
 
         if (durationMs > 0) {
             this.totalDurationMillis = durationMs;
@@ -300,6 +362,9 @@ public class SleepTimerService extends Service {
         isCompleting.set(false);
         mainHandler.removeCallbacks(tickRunnable);
         cancelExactAlarm();
+        if (mediaControlManager != null) {
+            mediaControlManager.cancelPendingOperations();
+        }
 
         remainingMillis = totalDurationMillis;
         currentState = TimerState.READY;
@@ -307,14 +372,16 @@ public class SleepTimerService extends Service {
         preferences.saveInactiveState(TimerState.READY, totalDurationMillis);
         updateLiveData(remainingMillis, 1.0f, TimerState.READY);
 
-        stopForeground(true);
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
+        releaseCompletionWakeLock();
         stopSelf();
     }
 
     /**
-     * Phase 4: Timer completion logic executed exactly once per timer run.
-     * Stops the ongoing countdown, transitions to COMPLETED, attempts automatic media pause
-     * with verification, posts completion notification, and shuts down the service.
+     * Phase 4 + Universal Stop: Timer completion logic executed once per timer run.
+     * Holds a partial WakeLock and keeps the Foreground Service active throughout all
+     * media-stopping escalation tiers (even on locked screens), then posts the completion
+     * notification and shuts down cleanly.
      */
     private void completeTimer() {
         if (!isCompleting.compareAndSet(false, true)) {
@@ -322,6 +389,7 @@ public class SleepTimerService extends Service {
             return;
         }
 
+        acquireCompletionWakeLock(this);
         mainHandler.removeCallbacks(tickRunnable);
         cancelExactAlarm();
 
@@ -331,23 +399,23 @@ public class SleepTimerService extends Service {
         preferences.saveInactiveState(TimerState.COMPLETED, totalDurationMillis);
         updateLiveData(0L, 0.0f, TimerState.COMPLETED);
 
-        // Remove the ongoing countdown notification from status bar
-        stopForeground(true);
+        // Keep foreground active (and satisfy Android 8+ startForeground contract on cold alarm wakeup)
+        // until media stopping and verification complete.
+        startForegroundStoppingNotification();
 
-        Log.i(TAG, "completeTimer: Timer deadline reached. Triggering automatic media pause with verification.");
+        Log.i(TAG, "completeTimer: Timer deadline reached. Triggering universal media stop.");
 
-        // Automatically attempt media pause with state verification
         mediaControlManager.pauseAtTimerCompletion(result -> {
             Log.i(TAG, "completeTimer result: " + result.getDisplayMessage());
 
-            // Persist the result and update LiveData
             preferences.saveCompletionResult(result);
             lastCompletionResultLiveData.postValue(result);
+            notifyVolumeStateChanged();
 
-            // Post dedicated completion notification
             postCompletionNotification(result);
 
-            // Stop service cleanly
+            ServiceCompat.stopForeground(SleepTimerService.this, ServiceCompat.STOP_FOREGROUND_REMOVE);
+            releaseCompletionWakeLock();
             stopSelf();
         });
     }
@@ -373,6 +441,14 @@ public class SleepTimerService extends Service {
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
+
+        if (result.getStatus() == MediaControlResult.Status.TIMER_COMPLETED_MUTED_FALLBACK
+                && preferences.hasPendingVolumeRestore()) {
+            Intent restoreIntent = new Intent(this, TimerCompletionReceiver.class);
+            restoreIntent.setAction(TimerCompletionReceiver.ACTION_RESTORE_VOLUME);
+            PendingIntent restorePi = PendingIntent.getBroadcast(this, 13, restoreIntent, pFlags);
+            builder.addAction(R.drawable.ic_refresh, getString(R.string.action_restore_volume), restorePi);
+        }
 
         try {
             nm.notify(NOTIFICATION_ID_COMPLETION, builder.build());
@@ -449,9 +525,40 @@ public class SleepTimerService extends Service {
 
     private void startForegroundNotification(boolean isRunning) {
         Notification notification = buildOngoingNotification(isRunning);
+        enterForegroundSafely(notification);
+    }
+
+    private void startForegroundStoppingNotification() {
+        Intent openAppIntent = new Intent(this, MainActivity.class);
+        openAppIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        int pFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            pFlags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        PendingIntent contentIntent = PendingIntent.getActivity(this, 10, openAppIntent, pFlags);
+
+        Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID_TIMER)
+                .setSmallIcon(R.drawable.ic_moon_headphones)
+                .setContentTitle(getString(R.string.app_name))
+                .setContentText("Stopping active media...")
+                .setContentIntent(contentIntent)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .build();
+
+        enterForegroundSafely(notification);
+    }
+
+    private void enterForegroundSafely(@NonNull Notification notification) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                startForeground(NOTIFICATION_ID_TIMER, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+                startForeground(
+                        NOTIFICATION_ID_TIMER,
+                        notification,
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE | ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                );
             } else {
                 startForeground(NOTIFICATION_ID_TIMER, notification);
             }
@@ -542,5 +649,6 @@ public class SleepTimerService extends Service {
         if (mediaControlManager != null) {
             mediaControlManager.cleanup();
         }
+        releaseCompletionWakeLock();
     }
 }

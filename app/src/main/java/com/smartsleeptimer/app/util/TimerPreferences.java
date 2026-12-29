@@ -31,6 +31,11 @@ public class TimerPreferences {
     private static final String KEY_COMPLETION_APP_NAME = "completion_app_name";
     private static final String KEY_COMPLETION_TIMESTAMP = "completion_timestamp";
 
+    // Universal media fallback preferences
+    private static final String KEY_AUTO_MUTE_FALLBACK = "auto_mute_fallback";
+    private static final String KEY_PENDING_RESTORE_VOLUME = "pending_restore_volume";
+    private static final String KEY_PENDING_RESTORE_MAX_VOLUME = "pending_restore_max_volume";
+
     private final SharedPreferences prefs;
 
     public TimerPreferences(@NonNull Context context) {
@@ -109,6 +114,43 @@ public class TimerPreferences {
 
     public long getLastCompletionTimestamp() {
         return prefs.getLong(KEY_COMPLETION_TIMESTAMP, 0L);
+    }
+
+    public boolean isAutoMuteFallbackEnabled() {
+        return prefs.getBoolean(KEY_AUTO_MUTE_FALLBACK, true);
+    }
+
+    public void setAutoMuteFallbackEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_AUTO_MUTE_FALLBACK, enabled).apply();
+    }
+
+    public void savePendingRestoreVolume(int volume, int maxVolume) {
+        if (volume <= 0) {
+            return;
+        }
+        prefs.edit()
+                .putInt(KEY_PENDING_RESTORE_VOLUME, volume)
+                .putInt(KEY_PENDING_RESTORE_MAX_VOLUME, Math.max(1, maxVolume))
+                .apply();
+    }
+
+    public int getPendingRestoreVolume() {
+        return prefs.getInt(KEY_PENDING_RESTORE_VOLUME, -1);
+    }
+
+    public int getPendingRestoreMaxVolume() {
+        return prefs.getInt(KEY_PENDING_RESTORE_MAX_VOLUME, 15);
+    }
+
+    public boolean hasPendingVolumeRestore() {
+        return getPendingRestoreVolume() > 0;
+    }
+
+    public void clearPendingRestoreVolume() {
+        prefs.edit()
+                .remove(KEY_PENDING_RESTORE_VOLUME)
+                .remove(KEY_PENDING_RESTORE_MAX_VOLUME)
+                .apply();
     }
 
     public TimerState getSavedState() {

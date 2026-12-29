@@ -1,6 +1,7 @@
 package com.smartsleeptimer.app;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -150,5 +151,28 @@ public class MediaControlResultTest {
         assertEquals(MediaControlResult.Status.TIMER_COMPLETED_PAUSE_FAILED, result.getStatus());
         assertEquals("Amazon Music", result.getTargetAppName());
         assertTrue(result.getDisplayMessage().contains("unavailable or failed in Amazon Music"));
+    }
+
+    @Test
+    public void testUniversalAudioFocusAndMuteFallbackResults() {
+        MediaControlResult focusManual = MediaControlResult.stoppedViaAudioFocus("Prime Video");
+        assertEquals(MediaControlResult.Status.STOPPED_VIA_AUDIO_FOCUS, focusManual.getStatus());
+        assertTrue(focusManual.isStoppedOrMutedSuccess());
+        assertTrue(focusManual.getDisplayMessage().contains("Prime Video"));
+
+        MediaControlResult focusUnknownApp = MediaControlResult.timerCompletedStoppedUniversal(null);
+        assertEquals(MediaControlResult.Status.TIMER_COMPLETED_STOPPED_UNIVERSAL, focusUnknownApp.getStatus());
+        assertTrue(focusUnknownApp.isStoppedOrMutedSuccess());
+        assertTrue(focusUnknownApp.getDisplayMessage().contains("universal audio control"));
+
+        MediaControlResult muted = MediaControlResult.timerCompletedMutedFallback("Bhagavad Gita", 60);
+        assertEquals(MediaControlResult.Status.TIMER_COMPLETED_MUTED_FALLBACK, muted.getStatus());
+        assertTrue(muted.isStoppedOrMutedSuccess());
+        assertTrue(muted.getDisplayMessage().contains("60%"));
+        assertTrue(muted.getDisplayMessage().contains("Restore Volume"));
+
+        MediaControlResult callSkipped = MediaControlResult.timerCompletedCallActive();
+        assertEquals(MediaControlResult.Status.TIMER_COMPLETED_CALL_ACTIVE, callSkipped.getStatus());
+        assertFalse(callSkipped.isStoppedOrMutedSuccess());
     }
 }
