@@ -33,6 +33,7 @@ public class TimerPreferences {
 
     // Universal media fallback preferences
     private static final String KEY_AUTO_MUTE_FALLBACK = "auto_mute_fallback";
+    private static final String KEY_GO_HOME_ON_EXPIRY = "go_home_on_expiry";
     private static final String KEY_PENDING_RESTORE_VOLUME = "pending_restore_volume";
     private static final String KEY_PENDING_RESTORE_MAX_VOLUME = "pending_restore_max_volume";
 
@@ -122,6 +123,14 @@ public class TimerPreferences {
 
     public void setAutoMuteFallbackEnabled(boolean enabled) {
         prefs.edit().putBoolean(KEY_AUTO_MUTE_FALLBACK, enabled).apply();
+    }
+
+    public boolean isGoHomeOnExpiryEnabled() {
+        return prefs.getBoolean(KEY_GO_HOME_ON_EXPIRY, false);
+    }
+
+    public void setGoHomeOnExpiryEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_GO_HOME_ON_EXPIRY, enabled).apply();
     }
 
     public void savePendingRestoreVolume(int volume, int maxVolume) {

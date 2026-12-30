@@ -54,6 +54,8 @@
     <string name="media_result_title">Status:</string>
     <string name="auto_mute_fallback_title">Mute volume if app blocks pause</string>
     <string name="auto_mute_fallback_desc">Silences apps (e.g., devotional or video players) that ignore pause &amp; audio focus</string>
+    <string name="go_home_video_title">Exit video apps to Home on finish</string>
+    <string name="go_home_video_desc">Stops looping videos like Instagram Reels when screen is unlocked (uses Display over other apps)</string>
     <string name="action_restore_volume">Restore Volume</string>
     <string name="lock_screen_banner_title">Lock-Screen Reliability</string>
     <string name="lock_screen_battery_desc">Allow unrestricted battery usage so your phone does not suspend the timer or media listener while locked.</string>

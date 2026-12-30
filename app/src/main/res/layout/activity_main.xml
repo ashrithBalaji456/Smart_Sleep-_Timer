@@ -147,7 +147,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnPreset15m"
                     style="?android:attr/borderlessButtonStyle"
                     android:layout_width="0dp"
@@ -161,7 +161,7 @@
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnPreset30m"
                     style="?android:attr/borderlessButtonStyle"
                     android:layout_width="0dp"
@@ -176,7 +176,7 @@
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnPreset45m"
                     style="?android:attr/borderlessButtonStyle"
                     android:layout_width="0dp"
@@ -198,7 +198,7 @@
                 android:layout_marginTop="8dp"
                 android:orientation="horizontal">
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnPreset1h"
                     style="?android:attr/borderlessButtonStyle"
                     android:layout_width="0dp"
@@ -212,7 +212,7 @@
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnPreset2h"
                     style="?android:attr/borderlessButtonStyle"
                     android:layout_width="0dp"
@@ -227,7 +227,7 @@
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnPresetCustom"
                     style="?android:attr/borderlessButtonStyle"
                     android:layout_width="0dp"
@@ -243,11 +243,11 @@
             </LinearLayout>
 
             <!-- Row 3: 30s Quick Test Button -->
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnPreset30sTest"
                 style="?android:attr/borderlessButtonStyle"
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
+                android:layout_height="42dp"
                 android:layout_marginTop="8dp"
                 android:background="@drawable/bg_card_rounded"
                 android:drawableStart="@drawable/ic_edit_time"
@@ -256,7 +256,8 @@
                 android:text="⚡ 30-Second Quick Verification Timer"
                 android:textAllCaps="false"
                 android:textColor="@color/primary_accent"
-                android:textSize="13sp" />
+                android:textSize="13sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <!-- Timer Controls Section -->
@@ -270,7 +271,7 @@
             app:layout_constraintTop_toBottomOf="@id/layoutPresets">
 
             <!-- Primary Start Button (Ready / Completed states) -->
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnStart"
                 style="?android:attr/borderlessButtonStyle"
                 android:layout_width="match_parent"
@@ -295,7 +296,7 @@
                 tools:visibility="visible">
 
                 <!-- Pause Button (Visible when Running) -->
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnPause"
                     style="?android:attr/borderlessButtonStyle"
                     android:layout_width="0dp"
@@ -313,7 +314,7 @@
                     android:textStyle="bold" />
 
                 <!-- Resume Button (Visible when Paused) -->
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnResume"
                     style="?android:attr/borderlessButtonStyle"
                     android:layout_width="0dp"
@@ -332,7 +333,7 @@
                     android:visibility="gone" />
 
                 <!-- Cancel Button -->
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnCancel"
                     style="?android:attr/borderlessButtonStyle"
                     android:layout_width="0dp"
@@ -407,7 +408,7 @@
                 android:gravity="end"
                 android:orientation="horizontal">
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnRestoreVolumeOutcome"
                     style="?android:attr/borderlessButtonStyle"
                     android:layout_width="wrap_content"
@@ -423,7 +424,7 @@
                     android:textStyle="bold"
                     android:visibility="gone" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnStartNewTimer"
                     style="?android:attr/borderlessButtonStyle"
                     android:layout_width="wrap_content"
@@ -508,7 +509,7 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnGrantAccess"
                     style="?android:attr/borderlessButtonStyle"
                     android:layout_width="match_parent"
@@ -550,7 +551,7 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnFixLockScreen"
                     style="?android:attr/borderlessButtonStyle"
                     android:layout_width="match_parent"
@@ -612,7 +613,7 @@
                 android:layout_marginTop="16dp"
                 android:orientation="horizontal">
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnRefreshSessions"
                     style="?android:attr/borderlessButtonStyle"
                     android:layout_width="0dp"
@@ -626,9 +627,10 @@
                     android:text="@string/btn_refresh_sessions"
                     android:textAllCaps="false"
                     android:textColor="@color/text_primary"
-                    android:textSize="13sp" />
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnTestPauseAudio"
                     style="?android:attr/borderlessButtonStyle"
                     android:layout_width="0dp"
@@ -684,11 +686,56 @@
                     android:id="@+id/switchAutoMuteFallback"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:checked="true" />
+                    android:checked="true"
+                    app:thumbTint="@color/switch_thumb_tint"
+                    app:trackTint="@color/switch_track_tint" />
+            </LinearLayout>
+
+            <!-- Exit Foreground Video to Home Switch (Instagram Reels / Shorts) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_preset_chip_unselected"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="12dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingEnd="8dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/go_home_video_title"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/go_home_video_desc"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switchGoHomeVideo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="false"
+                    app:thumbTint="@color/switch_thumb_tint"
+                    app:trackTint="@color/switch_track_tint" />
             </LinearLayout>
 
             <!-- Restore Volume Action Button (shown when media was muted by fallback) -->
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnRestoreVolume"
                 style="?android:attr/borderlessButtonStyle"
                 android:layout_width="match_parent"

@@ -30,6 +30,7 @@ public class MediaControlResult {
         TIMER_COMPLETED_ACCESS_MISSING,
         TIMER_COMPLETED_PAUSE_FAILED,
         TIMER_COMPLETED_STOPPED_UNIVERSAL,
+        TIMER_COMPLETED_EXITED_TO_HOME,
         TIMER_COMPLETED_MUTED_FALLBACK,
         TIMER_COMPLETED_CALL_ACTIVE
     }
@@ -231,6 +232,14 @@ public class MediaControlResult {
         );
     }
 
+    public static MediaControlResult timerCompletedExitedToHome() {
+        return new MediaControlResult(
+                Status.TIMER_COMPLETED_EXITED_TO_HOME,
+                "Sleep timer finished. Returned to Home screen to stop foreground video playback.",
+                null
+        );
+    }
+
     public static MediaControlResult timerCompletedMutedFallback(@Nullable String appName, int previousVolumePercent) {
         String target = (appName != null && !appName.isEmpty())
                 ? appName + " ignored pause"
@@ -257,6 +266,7 @@ public class MediaControlResult {
                 || status == Status.MUTED_FALLBACK
                 || status == Status.TIMER_COMPLETED_PAUSED_CONFIRMED
                 || status == Status.TIMER_COMPLETED_STOPPED_UNIVERSAL
+                || status == Status.TIMER_COMPLETED_EXITED_TO_HOME
                 || status == Status.TIMER_COMPLETED_MUTED_FALLBACK;
     }
 

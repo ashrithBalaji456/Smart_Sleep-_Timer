@@ -4,8 +4,8 @@
     <color name="bg_dark">#0B0F19</color>
     <color name="bg_dark_gradient_top">#111827</color>
     <color name="bg_dark_gradient_bottom">#070A10</color>
-    <color name="card_surface">#161F33</color>
-    <color name="card_surface_stroke">#24304D</color>
+    <color name="card_surface">#141D30</color>
+    <color name="card_surface_stroke">#2A395A</color>
     <color name="card_surface_elevated">#1E2942</color>
 
     <!-- Accents -->
@@ -16,8 +16,8 @@
 
     <!-- Typography -->
     <color name="text_primary">#F8FAFC</color>
-    <color name="text_secondary">#94A3B8</color>
-    <color name="text_tertiary">#64748B</color>
+    <color name="text_secondary">#CBD5E1</color>
+    <color name="text_tertiary">#94A3B8</color>
 
     <!-- Circular Timer Progress -->
     <color name="circle_track">#1C2538</color>
@@ -35,10 +35,10 @@
     <color name="status_completed_bg">#0E382A</color>
 
     <!-- Button & Chip states -->
-    <color name="chip_bg_unselected">#162035</color>
+    <color name="chip_bg_unselected">#1B263E</color>
     <color name="chip_bg_selected">#00E5FF</color>
-    <color name="chip_stroke_unselected">#223252</color>
-    <color name="chip_text_unselected">#CBD5E1</color>
+    <color name="chip_stroke_unselected">#2E3F66</color>
+    <color name="chip_text_unselected">#F1F5F9</color>
     <color name="chip_text_selected">#070B14</color>
 
     <!-- Action Buttons -->
@@ -48,9 +48,9 @@
     <color name="btn_pause_text">#070B14</color>
     <color name="btn_resume_bg">#34D399</color>
     <color name="btn_resume_text">#070B14</color>
-    <color name="btn_cancel_bg">#25304B</color>
-    <color name="btn_cancel_text">#EF4444</color>
-    <color name="btn_cancel_stroke">#3B4B70</color>
+    <color name="btn_cancel_bg">#1F2B44</color>
+    <color name="btn_cancel_text">#F87171</color>
+    <color name="btn_cancel_stroke">#384B73</color>
 
     <!-- Dialog Colors -->
     <color name="dialog_bg">#161F33</color>

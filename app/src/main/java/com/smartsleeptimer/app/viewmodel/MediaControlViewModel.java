@@ -65,6 +65,14 @@ public class MediaControlViewModel extends AndroidViewModel implements MediaCont
         preferences.setAutoMuteFallbackEnabled(enabled);
     }
 
+    public boolean isGoHomeOnExpiryEnabled() {
+        return preferences.isGoHomeOnExpiryEnabled();
+    }
+
+    public void setGoHomeOnExpiryEnabled(boolean enabled) {
+        preferences.setGoHomeOnExpiryEnabled(enabled);
+    }
+
     public boolean hasPendingVolumeRestore() {
         return preferences.hasPendingVolumeRestore();
     }

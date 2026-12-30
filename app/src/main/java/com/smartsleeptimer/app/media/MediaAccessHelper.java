@@ -1,6 +1,7 @@
 package com.smartsleeptimer.app.media;
 
 import android.app.AlarmManager;
+import android.app.KeyguardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -104,5 +105,43 @@ public final class MediaAccessHelper {
         }
         return new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                 .setData(Uri.fromParts("package", context.getPackageName(), null));
+    }
+
+    /**
+     * Checks whether Display-over-other-apps permission is granted (allows returning to Home screen
+     * from background on Android 10+ to stop foreground looping videos like Instagram Reels).
+     */
+    public static boolean canDrawOverlays(@NonNull Context context) {
+        try {
+            return Settings.canDrawOverlays(context.getApplicationContext());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Opens system settings to grant Display-over-other-apps permission for this app.
+     */
+    @NonNull
+    public static Intent createOverlayPermissionSettingsIntent(@NonNull Context context) {
+        Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
+        intent.setData(Uri.fromParts("package", context.getPackageName(), null));
+        return intent;
+    }
+
+    /**
+     * Returns true only when the screen is awake and unlocked (safe for Home-screen exit).
+     */
+    public static boolean isScreenInteractiveAndUnlocked(@NonNull Context context) {
+        try {
+            Context appCtx = context.getApplicationContext();
+            PowerManager pm = (PowerManager) appCtx.getSystemService(Context.POWER_SERVICE);
+            KeyguardManager km = (KeyguardManager) appCtx.getSystemService(Context.KEYGUARD_SERVICE);
+            boolean interactive = pm == null || pm.isInteractive();
+            boolean locked = km != null && km.isKeyguardLocked();
+            return interactive && !locked;
+        } catch (Exception e) {
+            return false;
+        }
     }
 }

@@ -2,6 +2,7 @@ package com.smartsleeptimer.app.media;
 
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
@@ -52,8 +53,15 @@ public class MediaControlManager {
     private static final long TIER2_VERIFY_TIMEOUT_MS = 450L;
     private static final long TIER3_SILENT_TRACK_DURATION_MS = 300L;
     private static final long TIER3_FOCUS_VERIFY_DELAY_MS = 1100L;
+    private static final long TIER_HOME_VERIFY_DELAY_MS = 600L;
     private static final int TIER4_FADE_STEPS = 6;
     private static final long TIER4_FADE_STEP_DELAY_MS = 130L;
+
+    private static volatile boolean isAppUiForeground = false;
+
+    public static void setAppUiForeground(boolean foreground) {
+        isAppUiForeground = foreground;
+    }
 
     public static final String SYNTHETIC_AUDIO_PACKAGE = "android.media.audio_active";
     public static final String SYNTHETIC_AUDIO_APP_NAME = "Active Media Audio";
@@ -247,6 +255,11 @@ public class MediaControlManager {
         boolean isMusicActive = isAudioManagerMusicActive();
 
         if (playingControllers.isEmpty() && !isMusicActive) {
+            if (canExitForegroundVideoToHome(isTimerCompletion)) {
+                Log.i(TAG, "No active audio/session detected, but screen is unlocked in external app with Home-exit enabled. Exiting foreground app.");
+                executeExitToHomeTier(runId, playingControllers, null, isTimerCompletion, callback);
+                return;
+            }
             MediaControlResult emptyResult;
             if (!hasAccess) {
                 emptyResult = isTimerCompletion
@@ -485,7 +498,13 @@ public class MediaControlManager {
             boolean stillActive = isAnyMediaStillActive(playingControllers);
             abandonActiveAudioFocus();
 
-            if (!stillActive) {
+            boolean shouldExitToHome = canExitForegroundVideoToHome(isTimerCompletion)
+                    && (stillActive || playingControllers.isEmpty());
+
+            if (shouldExitToHome) {
+                Log.i(TAG, "Tier 3 finished (stillActive=" + stillActive + "); returning to Home screen to stop foreground video playback.");
+                executeExitToHomeTier(runId, playingControllers, detectedAppName, isTimerCompletion, callback);
+            } else if (!stillActive) {
                 Log.i(TAG, "Tier 3 (Audio Focus takeover) stopped active media for " + detectedAppName);
                 MediaControlResult result = isTimerCompletion
                         ? MediaControlResult.timerCompletedStoppedUniversal(detectedAppName)
@@ -496,6 +515,62 @@ public class MediaControlManager {
                 executeTier4VolumeMuteFallback(runId, detectedAppName, isTimerCompletion, callback);
             }
         }, TIER3_FOCUS_VERIFY_DELAY_MS);
+    }
+
+    private boolean canExitForegroundVideoToHome(boolean isTimerCompletion) {
+        return isTimerCompletion
+                && !isAppUiForeground
+                && preferences.isGoHomeOnExpiryEnabled()
+                && MediaAccessHelper.canDrawOverlays(appContext)
+                && MediaAccessHelper.isScreenInteractiveAndUnlocked(appContext);
+    }
+
+    /**
+     * Exits foreground video apps (e.g., Instagram Reels, Shorts) to the Android Home screen
+     * when the screen is unlocked and Display-over-other-apps permission is granted.
+     */
+    private void executeExitToHomeTier(
+            final long runId,
+            @NonNull final List<MediaController> playingControllers,
+            @Nullable final String detectedAppName,
+            final boolean isTimerCompletion,
+            @NonNull final OnCompletionMediaPauseListener callback
+    ) {
+        if (runId != activeRunId.get()) return;
+
+        boolean launchedHome = false;
+        try {
+            Intent homeIntent = new Intent(Intent.ACTION_MAIN);
+            homeIntent.addCategory(Intent.CATEGORY_HOME);
+            homeIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            appContext.startActivity(homeIntent);
+            launchedHome = true;
+            Log.i(TAG, "Home-exit tier: launched Android Home screen to stop foreground video.");
+        } catch (Throwable t) {
+            Log.w(TAG, "Home-exit tier: could not launch Home screen: " + t.getMessage());
+        }
+
+        if (!launchedHome) {
+            if (isAnyMediaStillActive(playingControllers)) {
+                executeTier4VolumeMuteFallback(runId, detectedAppName, isTimerCompletion, callback);
+            } else {
+                MediaControlResult result = isTimerCompletion
+                        ? MediaControlResult.timerCompletedStoppedUniversal(detectedAppName)
+                        : MediaControlResult.stoppedViaAudioFocus(detectedAppName);
+                emitFinalResult(runId, result, callback);
+            }
+            return;
+        }
+
+        mainHandler.postDelayed(() -> {
+            if (runId != activeRunId.get()) return;
+            if (!isAnyMediaStillActive(playingControllers)) {
+                emitFinalResult(runId, MediaControlResult.timerCompletedExitedToHome(), callback);
+            } else {
+                Log.i(TAG, "Audio still active after exiting to Home; escalating to Tier 4 (Volume Mute Fallback).");
+                executeTier4VolumeMuteFallback(runId, detectedAppName, isTimerCompletion, callback);
+            }
+        }, TIER_HOME_VERIFY_DELAY_MS);
     }
 
     /**
@@ -1074,6 +1149,7 @@ public class MediaControlManager {
         if ("com.gaana".equalsIgnoreCase(packageName)) return "Gaana";
         if ("com.bsbportal.music".equalsIgnoreCase(packageName)) return "Wynk Music";
         if ("com.android.chrome".equalsIgnoreCase(packageName)) return "Chrome";
+        if ("com.instagram.android".equalsIgnoreCase(packageName)) return "Instagram";
 
         try {
             PackageManager pm = appContext.getPackageManager();

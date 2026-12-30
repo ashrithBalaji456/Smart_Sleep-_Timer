@@ -9,6 +9,7 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <queries>
         <!-- Allows querying installed audio and media playback apps on Android 11+ -->
@@ -36,6 +37,7 @@
         <package android:name="com.gaana" />
         <package android:name="com.bsbportal.music" />
         <package android:name="com.android.chrome" />
+        <package android:name="com.instagram.android" />
     </queries>
 
     <application

@@ -3,11 +3,13 @@ package com.smartsleeptimer.app;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CompoundButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -16,9 +18,11 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.widget.TextViewCompat;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.smartsleeptimer.app.media.MediaAccessHelper;
+import com.smartsleeptimer.app.media.MediaControlManager;
 import com.smartsleeptimer.app.media.MediaControlResult;
 import com.smartsleeptimer.app.media.MediaSessionInfo;
 import com.smartsleeptimer.app.model.TimerState;
@@ -77,6 +81,7 @@ public class MainActivity extends AppCompatActivity {
     private Button btnRefreshSessions;
     private Button btnTestPauseAudio;
     private SwitchCompat switchAutoMuteFallback;
+    private SwitchCompat switchGoHomeVideo;
     private Button btnRestoreVolume;
     private TextView tvMediaResultMessage;
 
@@ -139,6 +144,7 @@ public class MainActivity extends AppCompatActivity {
         btnRefreshSessions = findViewById(R.id.btnRefreshSessions);
         btnTestPauseAudio = findViewById(R.id.btnTestPauseAudio);
         switchAutoMuteFallback = findViewById(R.id.switchAutoMuteFallback);
+        switchGoHomeVideo = findViewById(R.id.switchGoHomeVideo);
         btnRestoreVolume = findViewById(R.id.btnRestoreVolume);
         tvMediaResultMessage = findViewById(R.id.tvMediaResultMessage);
 
@@ -264,6 +270,8 @@ public class MainActivity extends AppCompatActivity {
                     mediaViewModel.setAutoMuteFallbackEnabled(isChecked));
         }
 
+        syncGoHomeSwitchState();
+
         View.OnClickListener restoreClickListener = v -> {
             int restoredPct = mediaViewModel.restoreMutedVolume();
             if (restoredPct > 0) {
@@ -317,6 +325,29 @@ public class MainActivity extends AppCompatActivity {
         } else {
             layoutLockScreenPrompt.setVisibility(View.GONE);
         }
+    }
+
+    private final CompoundButton.OnCheckedChangeListener goHomeCheckedListener = (buttonView, isChecked) -> {
+        if (mediaViewModel == null) return;
+        mediaViewModel.setGoHomeOnExpiryEnabled(isChecked);
+        if (isChecked && !MediaAccessHelper.canDrawOverlays(this)) {
+            Toast.makeText(
+                    this,
+                    "Grant 'Display over other apps' so timer can exit looping videos to Home.",
+                    Toast.LENGTH_LONG
+            ).show();
+            openSettingsSafely(MediaAccessHelper.createOverlayPermissionSettingsIntent(this));
+        }
+    };
+
+    private void syncGoHomeSwitchState() {
+        if (switchGoHomeVideo == null || mediaViewModel == null) {
+            return;
+        }
+        boolean active = mediaViewModel.isGoHomeOnExpiryEnabled() && MediaAccessHelper.canDrawOverlays(this);
+        switchGoHomeVideo.setOnCheckedChangeListener(null);
+        switchGoHomeVideo.setChecked(active);
+        switchGoHomeVideo.setOnCheckedChangeListener(goHomeCheckedListener);
     }
 
     private void openSettingsSafely(Intent intent) {
@@ -382,6 +413,7 @@ public class MainActivity extends AppCompatActivity {
             case MUTED_FALLBACK:
             case TIMER_COMPLETED_PAUSED_CONFIRMED:
             case TIMER_COMPLETED_STOPPED_UNIVERSAL:
+            case TIMER_COMPLETED_EXITED_TO_HOME:
             case TIMER_COMPLETED_MUTED_FALLBACK:
             case ACTIVE_SESSION_DETECTED:
                 textColor = ContextCompat.getColor(this, R.color.status_completed);
@@ -430,6 +462,7 @@ public class MainActivity extends AppCompatActivity {
             switch (result.getStatus()) {
                 case TIMER_COMPLETED_PAUSED_CONFIRMED:
                 case TIMER_COMPLETED_STOPPED_UNIVERSAL:
+                case TIMER_COMPLETED_EXITED_TO_HOME:
                 case TIMER_COMPLETED_MUTED_FALLBACK:
                     tvCompletionHeader.setTextColor(ContextCompat.getColor(this, R.color.status_completed));
                     break;
@@ -535,11 +568,15 @@ public class MainActivity extends AppCompatActivity {
 
         // Highlight 30s test chip if selected
         if (selectedMillis == DURATION_30S) {
-            btnPreset30sTest.setTextColor(ContextCompat.getColor(this, R.color.chip_text_selected));
+            int darkText = ContextCompat.getColor(this, R.color.chip_text_selected);
+            btnPreset30sTest.setTextColor(darkText);
             btnPreset30sTest.setBackgroundResource(R.drawable.bg_preset_chip_selected);
+            TextViewCompat.setCompoundDrawableTintList(btnPreset30sTest, ColorStateList.valueOf(darkText));
         } else {
-            btnPreset30sTest.setTextColor(ContextCompat.getColor(this, R.color.primary_accent));
+            int cyanText = ContextCompat.getColor(this, R.color.primary_accent);
+            btnPreset30sTest.setTextColor(cyanText);
             btnPreset30sTest.setBackgroundResource(R.drawable.bg_card_rounded);
+            TextViewCompat.setCompoundDrawableTintList(btnPreset30sTest, ColorStateList.valueOf(cyanText));
         }
     }
 
@@ -564,12 +601,14 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        MediaControlManager.setAppUiForeground(true);
         if (timerViewModel != null) {
             timerViewModel.refreshTimer();
         }
         if (mediaViewModel != null) {
             mediaViewModel.checkAndRefresh();
         }
+        syncGoHomeSwitchState();
         updateLockScreenReliabilityPrompt();
         updateRestoreVolumeVisibility();
 
@@ -581,6 +620,12 @@ public class MainActivity extends AppCompatActivity {
             }
             renderCompletionOutcome(result);
         }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        MediaControlManager.setAppUiForeground(false);
     }
 
     @Override

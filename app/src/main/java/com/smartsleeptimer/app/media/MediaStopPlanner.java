@@ -18,6 +18,7 @@ public final class MediaStopPlanner {
         MEDIA_SESSION,
         MEDIA_KEY,
         AUDIO_FOCUS,
+        EXIT_HOME,
         VOLUME_MUTE,
         DONE,
         FAILED
@@ -57,11 +58,37 @@ public final class MediaStopPlanner {
             boolean autoMuteEnabled,
             boolean isVolumeFixed
     ) {
+        return determineNextTier(
+                hasPlayingSession,
+                isMusicActive,
+                hasNotificationAccess,
+                lastAttemptedTier,
+                false,
+                autoMuteEnabled,
+                isVolumeFixed
+        );
+    }
+
+    /**
+     * Determines the next escalation tier including optional foreground Home-exit
+     * for looping screen-on video apps (such as Instagram Reels or Shorts).
+     */
+    @NonNull
+    public static StopTier determineNextTier(
+            boolean hasPlayingSession,
+            boolean isMusicActive,
+            boolean hasNotificationAccess,
+            @NonNull StopTier lastAttemptedTier,
+            boolean canExitToHome,
+            boolean autoMuteEnabled,
+            boolean isVolumeFixed
+    ) {
         boolean stillActive = isAnyMediaActive(hasPlayingSession, isMusicActive);
         if (!stillActive) {
             return lastAttemptedTier == StopTier.MEDIA_SESSION
                     || lastAttemptedTier == StopTier.MEDIA_KEY
                     || lastAttemptedTier == StopTier.AUDIO_FOCUS
+                    || lastAttemptedTier == StopTier.EXIT_HOME
                     || lastAttemptedTier == StopTier.VOLUME_MUTE
                     ? StopTier.DONE
                     : StopTier.FAILED;
@@ -73,6 +100,14 @@ public final class MediaStopPlanner {
             case MEDIA_KEY:
                 return StopTier.AUDIO_FOCUS;
             case AUDIO_FOCUS:
+                if (canExitToHome) {
+                    return StopTier.EXIT_HOME;
+                }
+                if (autoMuteEnabled && !isVolumeFixed) {
+                    return StopTier.VOLUME_MUTE;
+                }
+                return StopTier.FAILED;
+            case EXIT_HOME:
                 if (autoMuteEnabled && !isVolumeFixed) {
                     return StopTier.VOLUME_MUTE;
                 }

@@ -53,9 +53,21 @@ public class MediaStopPlannerTest {
         assertEquals(StopTier.AUDIO_FOCUS,
                 MediaStopPlanner.determineNextTier(true, true, true, StopTier.MEDIA_KEY, true, false));
 
-        // Tier 3 (AudioFocus) didn't stop raw MediaPlayer app -> Tier 4 (VolumeMute)
+        // Tier 3 (AudioFocus) didn't stop raw MediaPlayer app -> Tier 4 (VolumeMute) when Home-exit disabled
         assertEquals(StopTier.VOLUME_MUTE,
-                MediaStopPlanner.determineNextTier(false, true, true, StopTier.AUDIO_FOCUS, true, false));
+                MediaStopPlanner.determineNextTier(false, true, true, StopTier.AUDIO_FOCUS, false, true, false));
+
+        // Tier 3 -> EXIT_HOME when foreground Home-exit is available
+        assertEquals(StopTier.EXIT_HOME,
+                MediaStopPlanner.determineNextTier(false, true, false, StopTier.AUDIO_FOCUS, true, true, false));
+
+        // EXIT_HOME still leaves background audio active -> VOLUME_MUTE
+        assertEquals(StopTier.VOLUME_MUTE,
+                MediaStopPlanner.determineNextTier(false, true, false, StopTier.EXIT_HOME, true, true, false));
+
+        // EXIT_HOME stopped foreground video and audio -> DONE
+        assertEquals(StopTier.DONE,
+                MediaStopPlanner.determineNextTier(false, false, false, StopTier.EXIT_HOME, true, true, false));
 
         // If still active after mute -> FAILED
         assertEquals(StopTier.FAILED,

@@ -174,5 +174,10 @@ public class MediaControlResultTest {
         MediaControlResult callSkipped = MediaControlResult.timerCompletedCallActive();
         assertEquals(MediaControlResult.Status.TIMER_COMPLETED_CALL_ACTIVE, callSkipped.getStatus());
         assertFalse(callSkipped.isStoppedOrMutedSuccess());
+
+        MediaControlResult exitedHome = MediaControlResult.timerCompletedExitedToHome();
+        assertEquals(MediaControlResult.Status.TIMER_COMPLETED_EXITED_TO_HOME, exitedHome.getStatus());
+        assertTrue(exitedHome.isStoppedOrMutedSuccess());
+        assertTrue(exitedHome.getDisplayMessage().contains("Home screen"));
     }
 }

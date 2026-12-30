@@ -131,7 +131,7 @@
         android:layout_marginTop="14dp"
         android:orientation="horizontal">
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnQuickAdd5m"
             style="?android:attr/borderlessButtonStyle"
             android:layout_width="0dp"
@@ -145,7 +145,7 @@
             android:textSize="12sp"
             android:textStyle="bold" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnQuickAdd15m"
             style="?android:attr/borderlessButtonStyle"
             android:layout_width="0dp"
@@ -160,7 +160,7 @@
             android:textSize="12sp"
             android:textStyle="bold" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnQuickAdd30m"
             style="?android:attr/borderlessButtonStyle"
             android:layout_width="0dp"
@@ -175,7 +175,7 @@
             android:textSize="12sp"
             android:textStyle="bold" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnQuickAdd1h"
             style="?android:attr/borderlessButtonStyle"
             android:layout_width="0dp"
@@ -190,7 +190,7 @@
             android:textSize="12sp"
             android:textStyle="bold" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnQuickClear"
             style="?android:attr/borderlessButtonStyle"
             android:layout_width="0dp"
@@ -223,7 +223,7 @@
         android:layout_marginTop="24dp"
         android:orientation="horizontal">
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnDialogCancel"
             style="?android:attr/borderlessButtonStyle"
             android:layout_width="0dp"
@@ -234,9 +234,10 @@
             android:text="@string/dialog_cancel"
             android:textAllCaps="false"
             android:textColor="@color/text_secondary"
-            android:textSize="15sp" />
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnDialogApply"
             style="?android:attr/borderlessButtonStyle"
             android:layout_width="0dp"
